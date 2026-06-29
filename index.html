@@ -1,0 +1,191 @@
+﻿<!DOCTYPE html> <html lang="pt-BR"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0"> <title>Confirmação de Presença</title> <style>
+
+  body {
+
+    font-family: 'Times New Roman', Times, serif;
+
+    background: #eeede7;
+
+    margin: 0;
+
+    padding: 0;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: flex-start;
+
+    min-height: 100vh;
+
+    color: #000;
+
+  }
+
+
+
+  .container {
+
+    background: transparent;
+
+    padding: 30px;
+
+    border-radius: 12px;
+
+    width: 100%;
+
+    max-width: 400px;
+
+    text-align: center;
+
+  }
+
+
+
+  label {
+
+    font-size: 16px;
+
+    margin-bottom: 12px;
+
+    display: block;
+
+    text-align: left;
+
+    color: #000;
+
+  }
+
+
+
+  input {
+
+    width: 100%;
+
+    padding: 10px;
+
+    margin-bottom: 16px;
+
+    border: 1px solid #000;
+
+    border-radius: 8px;
+
+    font-size: 16px;
+
+    box-sizing: border-box;
+
+    background: transparent;
+
+    color: #000;
+
+  }
+
+
+
+  input::placeholder {
+
+    color: rgba(0,0,0,0.7);
+
+  }
+
+
+
+  button {
+
+    width: 100%;
+
+    padding: 12px;
+
+    background: transparent;
+
+    color: #000;
+
+    border: 1px solid #000;
+
+    border-radius: 8px;
+
+    font-size: 16px;
+
+    cursor: pointer;
+
+    margin-top: 8px;
+
+    transition: all 0.2s ease;
+
+  }
+
+
+
+  button:hover {
+
+    background: rgba(0,0,0,0.1);
+
+  }
+
+
+
+  .back-button {
+
+    border-color: #000;
+
+    color: #000;
+
+  }
+
+
+
+  .back-button:hover {
+
+    background: rgba(0,0,0,0.08);
+
+  }
+
+
+
+  .message {
+
+    margin-top: 10px;
+
+    margin-bottom: 20px;
+
+    font-size: 14px;
+
+    display: none;
+
+  }
+
+
+
+  .message.error {
+
+    color: #ff6b6b;
+
+  }
+
+
+
+  .message.success {
+
+    color: #6bffb0;
+
+  }
+
+
+
+  .hidden {
+
+    display: none;
+
+  }
+
+
+
+  .lista-convidados button {
+
+    width: 100%;
+
+    margin-top: 4px;
+
+  }
+
+</style> </head> <body> <div class="container"> <!-- Etapa 1 --> <div id="step1"> <label for="nome">Digite seu nome:</label> <input type="text" id="nome" placeholder="Nome"> <button id="avancarNome">Avançar</button> <div class="message" id="mensagem"></div> </div> <!-- Etapa 2 --> <div id="step2" class="hidden"> <p>Selecione seu nome completo:</p> <div id="listaConvidados" class="lista-convidados"></div> <button id="voltarStep2" class="back-button">Voltar</button> </div> <!-- Etapa 3 --> <div id="step3" class="hidden"> <button id="aceito">Aceito</button> <button id="naoAceito">Não Aceito</button> <button id="voltarStep3" class="back-button">Voltar</button> </div> <!-- Etapa 4 --> <div id="step4" class="hidden"> <div class="message" id="mensagemFinal"></div> <button id="voltarStep4" class="back-button">Voltar</button> </div> </div> <script> const scriptURL = "https://script.google.com/macros/s/AKfycbyupwnVRe2eerdf6_wnHRYf0wsGsWvOmQzmBo-nv2fwgGP1ShpyLpx3MmETBAm60UZT/exec"; let convidadosEncontrados = []; let convidadoSelecionado = null; const step1 = document.getElementById("step1"); const step2 = document.getElementById("step2"); const step3 = document.getElementById("step3"); const step4 = document.getElementById("step4"); const listaConvidados = document.getElementById("listaConvidados"); const mensagem = document.getElementById("mensagem"); const mensagemFinal = document.getElementById("mensagemFinal"); const nomeInput = document.getElementById("nome"); document.getElementById("avancarNome").addEventListener("click", async () => { const nome = nomeInput.value.trim(); if(nome.length === 0){ mensagem.style.display = "block"; mensagem.textContent = "Digite seu nome."; mensagem.className = "message error"; return; } mensagem.style.display = "none"; listaConvidados.innerHTML = ""; try { const res = await fetch(scriptURL + "?nome=" + encodeURIComponent(nome)); const data = await res.json(); if (!Array.isArray(data) || data.length === 0) { mensagem.style.display = "block"; mensagem.textContent = "Nome não encontrado."; mensagem.className = "message error"; return; } data.forEach(item => { const btn = document.createElement("button"); btn.type = "button"; btn.innerText = item.nome + " " + item.sobrenome; btn.addEventListener("click", () => { convidadoSelecionado = item; if(item.status === 'pendente'){ step2.classList.add("hidden"); step3.classList.remove("hidden"); } else { step2.classList.add("hidden"); step4.classList.remove("hidden"); mensagemFinal.style.display = "block"; mensagemFinal.className = item.status === "aceito" ? "message success" : "message error"; mensagemFinal.textContent = "Status já registrado."; } }); listaConvidados.appendChild(btn); }); step1.classList.add("hidden"); step2.classList.remove("hidden"); } catch(err){ mensagem.style.display = "block"; mensagem.textContent = "Erro ao buscar."; mensagem.className = "message error"; } }); document.getElementById("voltarStep2").onclick = () => { step2.classList.add("hidden"); step1.classList.remove("hidden"); }; document.getElementById("voltarStep3").onclick = () => { step3.classList.add("hidden"); step2.classList.remove("hidden"); }; document.getElementById("voltarStep4").onclick = () => { step4.classList.add("hidden"); step2.classList.remove("hidden"); }; async function enviarStatus(status){ const formData = new URLSearchParams(); formData.append("nome", convidadoSelecionado.nome); formData.append("sobrenome", convidadoSelecionado.sobrenome); formData.append("status", status); await fetch(scriptURL, { method: "POST", body: formData }); step3.classList.add("hidden"); step1.classList.remove("hidden"); nomeInput.value = ""; } document.getElementById("aceito").onclick = () => enviarStatus("Aceito"); document.getElementById("naoAceito").onclick = () => enviarStatus("Não Aceito"); </script> </body> </html>
